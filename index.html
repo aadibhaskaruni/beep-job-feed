@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f0e7">
+  <title>First Mile — early-career jobs</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="wrap">
+    <div class="topline"><span class="brand">FIRST MILE / CAREER NOTES</span><span>Issue 01 · India</span></div>
+    <div class="hero"><div><div class="eyebrow">A better place to begin</div><h1>Your first<br>good job.</h1><p>A small, considered list of early-career openings. No noise—just roles that welcome new talent.</p></div><div class="stamp">Good work<br>starts somewhere<br>↘</div></div>
+    <div class="sample-note"><strong>Sample dataset:</strong> the companies and listings are fictional. This page shows only the job details supplied in the starter feed; no extra company or role requirements have been added.</div>
+    <form class="filters" id="filters" role="search"><div class="field"><label for="query">Role or keyword</label><input id="query" type="search" placeholder="Try ‘analyst’ or ‘designer’" autocomplete="off"></div><div class="field"><label for="city">Where</label><select id="city"><option value="">Everywhere</option></select></div><div class="count" id="count" aria-live="polite">Loading openings…</div></form>
+  </header>
+  <main class="wrap"><div class="section-head"><h2>Open doors</h2><span>Fresher-friendly roles</span></div><div class="grid" id="jobs" aria-live="polite"><div class="empty">Loading the feed…</div></div></main>
+  <footer class="wrap footer"><span><span class="mark">FIRST MILE</span> · a tiny guide for the next step</span><span>Fictional sample feed · Source details only</span></footer>
+  <script>
+    const jobsEl=document.querySelector('#jobs'),cityEl=document.querySelector('#city'),queryEl=document.querySelector('#query'),countEl=document.querySelector('#count');
+    let allJobs=[];
+    const aliases={bangalore:'Bengaluru',gurgaon:'Gurugram',delhi:'New Delhi','navi mumbai':'Mumbai'};
+    function cleanCity(value){const s=String(value||'').trim();return aliases[s.toLowerCase()]||s.replace(/\b\w/g,c=>c.toUpperCase())}
+    function years(value){const text=String(value||'').toLowerCase();if(text.includes('fresher')||text.includes('intern'))return 0;const found=text.match(/\d+/g);return found?Number(found[0]):null}
+    function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+    function render(){
+      const city=cityEl.value.toLowerCase(),q=queryEl.value.trim().toLowerCase();
+      const visible=allJobs.filter(j=>{const role=String(j.title||'').toLowerCase(),company=String(j.company||'').toLowerCase();return (!city||cleanCity(j.city).toLowerCase()===city)&&(!q||role.includes(q)||company.includes(q))}).sort((a,b)=>String(b.posted_on||'').localeCompare(String(a.posted_on||'')));
+      countEl.textContent=`${visible.length} ${visible.length===1?'opening':'openings'}`;
+      if(!visible.length){jobsEl.innerHTML='<div class="empty"><strong>No matches this time.</strong>Try a different role or clear the city filter.</div>';return}
+      jobsEl.innerHTML=visible.map(j=>`<article class="card"><div><div class="card-top"><span class="company">${esc(j.company)}</span><span class="badge">${years(j.experience)===0?'Internship':'0–1 yr welcome'}</span></div><h3>${esc(j.title)}</h3><div class="meta"><span>${esc(cleanCity(j.city))}</span><i class="dot"></i><span>${esc(j.experience)}</span></div></div><div class="card-bottom"><div class="card-meta-row"><span class="posted">Posted ${esc(j.posted_on||'Recently')}</span><a class="apply" href="${esc(j.url||'#')}" target="_blank" rel="noopener noreferrer">View role ↗</a></div></div></article>`).join('')
+    }
+    fetch('./data/jobs.json').then(r=>{if(!r.ok)throw Error('Could not load the job data.');return r.json()}).then(data=>{allJobs=data.filter(j=>{const y=years(j.experience);return y!==null&&y<=1});const cities=[...new Set(allJobs.map(j=>cleanCity(j.city)))].sort();for(const city of cities){const option=document.createElement('option');option.value=city;option.textContent=city;cityEl.append(option)}render()}).catch(()=>{countEl.textContent='Feed unavailable';jobsEl.innerHTML='<div class="error">The feed could not be loaded. Serve this folder over HTTP so the browser can read <code>data/jobs.json</code>.</div>'});
+    document.querySelector('#filters').addEventListener('submit',e=>e.preventDefault());cityEl.addEventListener('change',render);queryEl.addEventListener('input',render);
+  </script>
+</body>
+</html>
